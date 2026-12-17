@@ -47,9 +47,9 @@ claude plugin install bajt --marketplace CC-CyberCat/bajt
 
 | Claude | Персонаж · Character |
 | --- | --- |
-| пишет код, запускает команды · writes code, runs commands | стучит по ноутбуку · types on a laptop |
+| пишет код, запускает команды и агентов · writes code, runs commands and agents | стучит по ноутбуку · types on a laptop |
 | читает, ищет · reads, searches | смотрит в экран · reads the screen |
-| думает · thinks | машет хвостом, моргает · swings the tail, blinks |
+| думает · thinks | рядом облачко с бегущими точками · a thought cloud with running dots |
 | закончил · is done | машет лапой · waves |
 | ждёт фоновую работу · waits for background work | лежит и дремлет · lies down and dozes |
 | ждёт вас · needs you | машет лапой, рядом «!» · waves beside a "!" |

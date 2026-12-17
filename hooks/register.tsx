@@ -39,13 +39,15 @@ export const isHatTime = (now: number): boolean => {
   return (month === 12 && day >= 15) || (month === 1 && day === 1)
 }
 
-const CODE_TOOLS = new Set(['Edit', 'Write', 'NotebookEdit', 'Bash', 'PowerShell'])
+// Эти инструменты ждут человека, а не работают
+const ASK_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode'])
 const READ_TOOLS = new Set(['Read', 'Grep', 'Glob', 'WebSearch', 'WebFetch', 'ToolSearch'])
 
 export const activityOf = (tool: string): 'code' | 'read' | null => {
-  if (CODE_TOOLS.has(tool)) return 'code'
+  if (ASK_TOOLS.has(tool)) return null
   if (READ_TOOLS.has(tool) || /^mcp__.*(search|fetch|read|get|list)/.test(tool)) return 'read'
-  return null
+  // Всё остальное — команды, правки, агенты, навыки — тоже работа
+  return 'code'
 }
 
 const isCat = (name: SkinName): boolean => SKINS[name].animal === ANIMALS.cat

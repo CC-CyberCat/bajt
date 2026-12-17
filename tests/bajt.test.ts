@@ -189,7 +189,25 @@ test('инструменты разобраны по занятиям', () => {
   expect(activityOf('Write')).toBe('code')
   expect(activityOf('Grep')).toBe('read')
   expect(activityOf('mcp__exa__web_search_exa')).toBe('read')
-  expect(activityOf('Agent')).toBe(null)
+  expect(activityOf('Agent')).toBe('code')
+  expect(activityOf('AskUserQuestion')).toBe(null)
+})
+
+test('раздумье заметно: рисунок рядом со зверем меняется хотя бы раз в полсекунды', () => {
+  // Зверь занимает правые 11 клеток, облачко — слева от него
+  const beside = (tick: number, mode: 'think' | 'rest') =>
+    JSON.stringify(
+      runsOf(poseAt(tick, mode)).map(row =>
+        row
+          .flatMap(run => [...run.text].map(text => ({ ...run, text })))
+          .slice(0, COLUMNS - 11),
+      ),
+    )
+  expect(beside(1, 'think') === beside(1, 'rest')).toBe(false)
+  for (let tick = 0; tick < 48; tick += 1) {
+    const seen = new Set([0, 1, 2, 3].map(step => beside(tick + step, 'think')))
+    expect(seen.size > 1).toBe(true)
+  }
 })
 
 test('каждый кадр ровно нужного размера', () => {

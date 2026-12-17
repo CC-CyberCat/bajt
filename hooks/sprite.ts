@@ -31,7 +31,28 @@ const strip = (colors: string, left: number, y: number): Pixel[] =>
 // Моргает один раз за круг из 24 кадров, примерно раз в четыре секунды
 const CIRCLE = 24
 const blink = (i: number): Pose['eyes'] => (i === CIRCLE - 1 ? 'closed' : 'ahead')
-const THINK: readonly Pose[] = times(CIRCLE, i => ({ eyes: blink(i), tail: swing(i) }))
+
+// Думает: рядом облачко, в нём слева направо (на экране) загораются три точки. Без облачка
+// видно только кончик хвоста, и кажется, что зверь ничего не делает
+const CLOUD: readonly Pixel[] = [
+  [12, 5, 'A'],
+  [13, 4, 'A'],
+  ...strip('AAAAA', 14, 0),
+  ...strip('AAAAAAA', 13, 1),
+  ...strip('AAAAAAA', 13, 2),
+  ...strip('AAAAA', 14, 3),
+]
+const THINK: readonly Pose[] = times(CIRCLE, i => ({
+  eyes: blink(i),
+  tail: swing(i),
+  extra: [
+    ...CLOUD,
+    ...[18, 16, 14].flatMap((x, n): Pixel[] => {
+      const color = n < (i >> 1) % 4 ? 'R' : 'V'
+      return [[x, 1, color], [x, 2, color]]
+    }),
+  ],
+}))
 
 // Ноутбук сбоку: зверь повёрнут к нему и бьёт двумя лапами по очереди,
 // по крышке бегут строки, искры в цветах зверя и ноутбука летят вверх
