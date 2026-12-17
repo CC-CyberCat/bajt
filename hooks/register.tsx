@@ -18,8 +18,8 @@ const CHECK_MS = 60_000
 const COMMAND = 'bajt'
 const MENU = 'bajt-menu'
 // Меню уже этого показывает только список, без картинки
-const MENU_WITH_PICTURE = 46
-const LIST_COLUMNS = 24
+const MENU_WITH_PICTURE = 48
+const LIST_COLUMNS = 26
 
 // Шапка: по праздникам, всегда или никогда
 const HAT_MODES = ['auto', 'on', 'off'] as const
