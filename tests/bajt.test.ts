@@ -1,5 +1,6 @@
 import { expect, mock, test } from 'claude-code/testing'
 
+import { DREAM_COLUMNS, dreamAt, dreamOf, withDream } from '../hooks/dream'
 import { activityOf, isHatTime } from '../hooks/register'
 import { SKINS, SKIN_NAMES, skinAfter, skinOf } from '../hooks/skins'
 import { COLUMNS, ROWS, poseAt, runsOf } from '../hooks/sprite'
@@ -52,7 +53,7 @@ test('ошибка инструмента проходит дальше без �
   expect(JSON.stringify(answer).includes('нельзя')).toBe(true)
 })
 
-test('лежит, пока в фоне идёт работа, и встаёт, когда она закончилась', async ($, on) => {
+test('спит, пока в фоне идёт работа, и встаёт, когда она закончилась', async ($, on) => {
   const clock = mock.clock(on)
   mock.store(on)
   on('command.register', () => ({ value: { command: 'bajt' } }))
@@ -75,6 +76,11 @@ test('лежит, пока в фоне идёт работа, и встаёт, �
 
   await answer([{ id: 'w1', type: 'workflow', status: 'running', description: 'slice' }])
   await shows('wait', false)
+  const ui = await $.ui.mount(site(false))
+  const seen = async () => (await ui.find({ type: 'Text', text: /[a-zZ]/ }))?.text
+  const before = await seen()
+  expect(before?.length).toBe(DREAM_COLUMNS)
+  await ui.unmount()
   await answer([])
   await shows('rest', false)
 })
@@ -207,6 +213,43 @@ test('раздумье заметно: рисунок рядом со звере
   for (let tick = 0; tick < 48; tick += 1) {
     const seen = new Set([0, 1, 2, 3].map(step => beside(tick + step, 'think')))
     expect(seen.size > 1).toBe(true)
+  }
+})
+
+test('спит с закрытыми глазами весь круг', () => {
+  for (let tick = 0; tick < 96; tick += 1) expect(poseAt(tick, 'wait').eyes).toBe('closed')
+})
+
+test('снятся названия задач: только простые знаки, по кругу, одной ширины', () => {
+  const dream = dreamOf([
+    { type: 'shell', description: 'Прогон\nтестов 🐱 猫' },
+    { type: 'subagent' },
+    { type: 'shell', description: 'x'.repeat(200) },
+  ])
+  expect(dream.startsWith('z z Z  Прогон тестов  z z Z  subagent  ')).toBe(true)
+  expect(dream.length < 120).toBe(true)
+  for (let tick = 0; tick < dream.length * 2 + 20; tick += 1) {
+    expect(dreamAt(tick, dream).length).toBe(DREAM_COLUMNS)
+  }
+  expect(dreamAt(0, dream)).toBe('z z Z  Пр')
+  expect(dreamAt(dream.length * 2, dream)).toBe('z z Z  Пр')
+  expect(dreamAt(5, 'abc').length).toBe(DREAM_COLUMNS)
+  expect(dreamAt(5, dreamOf([]))).toBe('')
+})
+
+test('сон не задевает зверя и не меняет размер кадра', () => {
+  for (const skin of SKIN_NAMES) {
+    for (const hasHat of [false, true]) {
+      for (let tick = 0; tick < 48; tick += 1) {
+        const rows = runsOf(poseAt(tick, 'wait'), { skin, hasHat })
+        for (const row of rows.slice(0, 2)) {
+          expect(row.map(run => run.text).join('').slice(0, DREAM_COLUMNS).trim()).toBe('')
+        }
+        for (const row of withDream(rows, 'z z Z  ab')) {
+          expect(row.map(run => run.text).join('').length).toBe(COLUMNS)
+        }
+      }
+    }
   }
 })
 

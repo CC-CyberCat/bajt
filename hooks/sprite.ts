@@ -129,9 +129,9 @@ const MARK: readonly Pixel[] = [
 const DONE = wave([])
 const ASK = wave(MARK)
 
-// Лежит и дремлет: хвост ходит медленно, глаза открыты две трети круга
+// Спит: глаза закрыты, хвост ходит медленно. Сон рисует dream.ts
 const WAIT: readonly Pose[] = times(CIRCLE * 2, i => ({
-  eyes: i < CIRCLE + CIRCLE / 3 ? 'ahead' : 'closed',
+  eyes: 'closed',
   tail: swing(i >> 2),
   isLying: true,
 }))

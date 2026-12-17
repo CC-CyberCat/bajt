@@ -1,6 +1,7 @@
 import type { Elements, Register } from 'claude-code'
 
 import { ANIMALS } from './animals'
+import { dreamAt, dreamOf, withDream } from './dream'
 import { DEFAULT_SKIN, SKINS, SKIN_NAMES, skinAfter, skinOf } from './skins'
 import type { SkinName } from './skins'
 import { COLUMNS, ROWS, poseAt, runsOf } from './sprite'
@@ -81,6 +82,8 @@ export const register: Register = on => {
   let isAsking = false
   // Фоновые команды, агенты и сценарии, которых Claude ждёт между ответами
   let hasBackground = false
+  // Что ему снится: названия этих задач
+  let dream = ''
   let isHoliday = false
   let hatMode: HatMode = 'auto'
   let skin: SkinName = DEFAULT_SKIN
@@ -98,6 +101,8 @@ export const register: Register = on => {
     return hasBackground ? 'wait' : 'rest'
   }
   let shown = poseAt(tick, modeNow())
+  const seenNow = (): string => (modeNow() === 'wait' ? dreamAt(tick, dream) : '')
+  let shownDream = ''
 
   on('session.start', async ($, e, next) => {
     // В запусках без окна (claude -p) рисовать негде, таймер не нужен
@@ -124,7 +129,7 @@ export const register: Register = on => {
     $.clock.every(TICK_MS, () => {
       tick += 1
       // Кадр не изменился — терминал не трогаем
-      if (isOnScreen && poseAt(tick, modeNow()) !== shown) {
+      if (isOnScreen && (poseAt(tick, modeNow()) !== shown || seenNow() !== shownDream)) {
         $.ui.invalidate('ui.render')
       }
     })
@@ -218,7 +223,9 @@ export const register: Register = on => {
   // Список приходит в конце каждого ответа. Закончилась фоновая работа — Claude
   // просыпается, отвечает, и список обновляется
   on('classic.Stop', ($, e, next) => {
-    hasBackground = (e.background_tasks ?? []).length > 0
+    const tasks = e.background_tasks ?? []
+    hasBackground = tasks.length > 0
+    dream = dreamOf(tasks)
 
     return next(e)
   })
@@ -255,6 +262,7 @@ export const register: Register = on => {
     const { Box, Text } = $.ui.resolve(e)
     const mode = modeNow()
     shown = poseAt(tick, mode)
+    shownDream = seenNow()
 
     // Пустая клетка справа, чтобы зверь не сидел на самом краю экрана;
     // в узком окне отступа нет, иначе зверь не поместится
@@ -262,7 +270,7 @@ export const register: Register = on => {
 
     return (
       <Box key={mode} paddingRight={gap}>
-        {picture({ Box, Text }, runsOf(shown, look()))}
+        {picture({ Box, Text }, withDream(runsOf(shown, look()), shownDream))}
       </Box>
     )
   })

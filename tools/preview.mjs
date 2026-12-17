@@ -10,15 +10,16 @@ registerHooks({
 })
 const { COLUMNS, ROWS, poseAt, runsOf } = await import('../hooks/sprite.ts')
 const { SKINS, SKIN_NAMES } = await import('../hooks/skins.ts')
+const { dreamAt, withDream } = await import('../hooks/dream.ts')
 
 const BACK = '#0f1720'
 const TEXT = '#c9d4e3'
 const FONT = 'font-family="ui-monospace,Consolas,monospace" text-anchor="middle"'
 
 // Полублок — два пикселя: верхний цветом текста, нижний цветом фона
-const cat = (pose, look, left, top, size) => {
+const cat = (pose, look, left, top, size, seen = '') => {
   const out = []
-  runsOf(pose, look).forEach((runs, row) => {
+  withDream(runsOf(pose, look), seen).forEach((runs, row) => {
     let x = 0
     for (const { text, color, backgroundColor } of runs) {
       const rect = (y, fill) =>
@@ -26,8 +27,15 @@ const cat = (pose, look, left, top, size) => {
         out.push(
           `<rect x="${left + x * size}" y="${top + y * size}" width="${text.length * size}" height="${size}" fill="${fill}"/>`,
         )
-      rect(row * 2, text[0] === '▀' ? color : undefined)
-      rect(row * 2 + 1, text[0] === '▀' ? backgroundColor : text[0] === '▄' ? color : undefined)
+      const isLetters = text === seen && seen !== ''
+      rect(row * 2, isLetters ? backgroundColor : text[0] === '▀' ? color : undefined)
+      rect(row * 2 + 1, isLetters || text[0] === '▀' ? backgroundColor : text[0] === '▄' ? color : undefined)
+      if (isLetters) {
+        // Каждая буква — в своей клетке: ширина шрифта у всех разная
+        ;[...text].forEach((letter, n) => letter !== ' ' && out.push(
+          `<text x="${left + (x + n + 0.5) * size}" y="${top + row * 2 * size + size * 1.5}" fill="${color}" font-size="${size * 1.6}" ${FONT}>${letter}</text>`,
+        ))
+      }
       x += text.length
     }
   })
@@ -65,7 +73,7 @@ const label = (x, y, text) => `<text x="${x}" y="${y}" fill="${TEXT}" font-size=
     ['code', 'codes', 'fox'],
     ['read', 'reads', 'penguin'],
     ['ask', 'needs you', 'owl'],
-    ['wait', 'waits', 'bajt'],
+    ['wait', 'sleeps', 'bajt'],
   ]
   const style = `<style>.f{visibility:hidden;animation:f ${seconds}s steps(1) infinite}@keyframes f{0%{visibility:visible}${100 / count}%{visibility:hidden}}${Array.from({ length: count }, (_, n) => `.f${n}{animation-delay:${(n * 0.16).toFixed(2)}s}`).join('')}@media (prefers-reduced-motion:reduce){.f{animation:none}.f0{visibility:visible}}</style>`
   const step = COLUMNS * size + 40
@@ -75,7 +83,7 @@ const label = (x, y, text) => `<text x="${x}" y="${y}" fill="${TEXT}" font-size=
       const frames = Array.from(
         { length: count },
         (_, n) =>
-          `<g class="f f${n}">${cat(poseAt(mode === 'read' ? n * 3 : mode === 'wait' ? n * 6 : n, mode), { skin, hasHat: true }, left, 24, size)}</g>`,
+          `<g class="f f${n}">${cat(poseAt(mode === 'read' ? n * 3 : mode === 'wait' ? n * 6 : n, mode), { skin, hasHat: true }, left, 24, size, mode === 'wait' ? dreamAt(n * 2, 'tests z ') : '')}</g>`,
       ).join('')
       return frames + label(left + (COLUMNS * size) / 2, 24 + ROWS * 2 * size + 28, title)
     })
