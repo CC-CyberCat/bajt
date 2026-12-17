@@ -1,0 +1,6 @@
+{
+  "name": "bajt",
+  "description": "Pixel companions for Claude Code",
+  "owner": { "name": "CC-CyberCat" },
+  "plugins": [{ "name": "bajt", "source": "./" }]
+}

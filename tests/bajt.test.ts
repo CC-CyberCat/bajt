@@ -1,0 +1,169 @@
+import { expect, mock, test } from 'claude-code/testing'
+
+import { activityOf, isHatTime } from '../hooks/register'
+import { SKINS, SKIN_NAMES, skinAfter, skinOf } from '../hooks/skins'
+import { COLUMNS, ROWS, poseAt, runsOf } from '../hooks/sprite'
+
+const site = (isWorking: boolean, maxColumns = 40) =>
+  ({
+    plugin: 'bajt',
+    surface: 'terminal',
+    component: 'BesidePrompt',
+    requestId: 'beside',
+    props: { maxColumns, floatRows: 10, floatColumns: 40, isWorking, view: {} },
+  }) as const
+
+test('занятие следует за инструментом, состоянием и концом ответа', async ($, on) => {
+  const clock = mock.clock(on)
+  mock.store(on)
+  on('command.register', () => ({ value: { command: 'bajt' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.state', (_, e) => ({ status: e.status }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('tool.call', () => ({ result: {} }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+
+  const shows = async (mode: string, isWorking: boolean) => {
+    const ui = await $.ui.mount(site(isWorking))
+    expect(await ui.find({ key: mode })).toBeDefined()
+    await ui.unmount()
+  }
+
+  await shows('rest', false)
+  await shows('think', true)
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  await shows('code', true)
+  await $.tool.call({ tool: 'Read', file_path: '/a' })
+  await shows('read', true)
+  await clock.advance(160 * 13)
+  await shows('think', true)
+  await $.session.state({ status: 'waiting', waitingFor: 'permission prompt' })
+  await shows('ask', true)
+  await $.session.state({ status: 'busy' })
+  await shows('think', true)
+  await shows('done', false)
+  await clock.advance(160 * 33)
+  await shows('rest', false)
+})
+
+test('ошибка инструмента проходит дальше без изменений', async ($, on) => {
+  on('tool.call', () => ({ deny: 'нельзя' }))
+  const answer = await $.tool.call({ tool: 'Bash', command: 'ls' })
+  expect(JSON.stringify(answer).includes('нельзя')).toBe(true)
+})
+
+test('шапка каждый год с 15 декабря по 1 января', () => {
+  const at = (year: number, month: number, day: number, hour = 0, minute = 0) =>
+    isHatTime(new Date(year, month - 1, day, hour, minute).getTime())
+  expect(at(2026, 12, 14, 23, 59)).toBe(false)
+  expect(at(2026, 12, 15)).toBe(true)
+  expect(at(2026, 12, 31, 12)).toBe(true)
+  expect(at(2027, 1, 1, 23, 59)).toBe(true)
+  expect(at(2027, 1, 2)).toBe(false)
+  expect(at(2027, 7, 20)).toBe(false)
+  expect(at(2027, 12, 14, 23, 59)).toBe(false)
+  expect(at(2027, 12, 15)).toBe(true)
+  expect(at(2028, 1, 1, 12)).toBe(true)
+  expect(at(2028, 1, 2)).toBe(false)
+})
+
+test('команда меняет скин, список и ошибка понятны, выбор сохраняется', async ($, on) => {
+  mock.clock(on)
+  const saved: Record<string, unknown> = { skin: 'neon' }
+  on('store.get', (_, e) => ({ value: saved[e.key] }))
+  on('store.set', (_, e) => {
+    saved[e.key] = e.value
+    return { value: undefined }
+  })
+  let isPlaced = true
+  on('ui.open', () =>
+    isPlaced ? { value: { isPlaced: true } } : { value: { isPlaced: false, reason: 'narrow' } },
+  )
+  on('command.register', () => ({ value: { command: 'bajt' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+
+  const run = async (args: string) =>
+    (await $.command.run({
+      command: 'bajt',
+      args,
+      origin: { kind: 'composer' },
+      presentation: { isFullscreen: true, columns: 120 },
+    })).text ?? ''
+  expect((await run('list')).includes('● neon')).toBe(true)
+  expect((await run('next')).includes('fox')).toBe(true)
+  expect((await run('Пряник')).includes('gingerbread')).toBe(true)
+  expect((await run('list')).includes('● gingerbread')).toBe(true)
+  expect((await run('dog')).includes('no such character')).toBe(true)
+  expect(saved.skin).toBe('gingerbread')
+
+  // Меню: без места отвечает списком, с местом — панель с кнопками
+  isPlaced = false
+  expect((await run('')).includes('● gingerbread')).toBe(true)
+  isPlaced = true
+  expect(await run('')).toBe('')
+  for (const bodyColumns of [50, 30]) {
+    const ui = await $.ui.mount({
+      plugin: 'bajt',
+      surface: 'terminal',
+      component: 'Pane',
+      requestId: 'bajt-menu',
+      props: {
+        title: 'Байт и друзья',
+        isFocused: true,
+        bodyColumns,
+        placement: 'dock',
+        scroll: { offset: 0, bodyRows: 20 },
+        view: {},
+      },
+    })
+    for (const name of SKIN_NAMES) expect(await ui.find({ key: name })).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: /▀/ })) !== undefined).toBe(bodyColumns === 50)
+    await ui.press({ key: 'penguin' })
+    expect(saved.skin).toBe('penguin')
+    await ui.press({ key: 'hat' })
+    await ui.unmount()
+  }
+  expect(saved.hat).toBe('off')
+})
+
+test('скинов десять, у каждого есть все цвета рисунка', () => {
+  expect(SKIN_NAMES.length).toBe(10)
+  for (const name of SKIN_NAMES) {
+    const { animal, palette } = SKINS[name]
+    const { front, turned, frontHat, turnedHat } = animal
+    for (const line of [...front, ...turned, ...frontHat, ...turnedHat]) {
+      expect(line.length).toBe(11)
+    }
+    const used = [front, turned, frontHat, turnedHat].flat().join('') + 'MVAYRHUXWT'
+    for (const key of used.replaceAll('.', '')) {
+      expect(/^#[0-9a-f]{6}$/.test(palette[key] ?? '')).toBe(true)
+    }
+    expect(skinOf(SKINS[name].title)).toBe(name)
+  }
+  expect(skinOf('нет такого')).toBe(null)
+  expect(skinOf(42)).toBe(null)
+  expect(skinAfter('owl')).toBe('bajt')
+})
+
+test('инструменты разобраны по занятиям', () => {
+  expect(activityOf('Write')).toBe('code')
+  expect(activityOf('Grep')).toBe('read')
+  expect(activityOf('mcp__exa__web_search_exa')).toBe('read')
+  expect(activityOf('Agent')).toBe(null)
+})
+
+test('каждый кадр ровно нужного размера', () => {
+  for (const mode of ['rest', 'think', 'code', 'read', 'done', 'ask'] as const) {
+    for (let tick = 0; tick < 40; tick += 1) {
+      for (const hasHat of [false, true]) {
+        const rows = runsOf(poseAt(tick, mode), { hasHat })
+        expect(rows.length).toBe(ROWS)
+        for (const row of rows) {
+          expect(row.map(run => run.text).join('').length).toBe(COLUMNS)
+        }
+      }
+    }
+  }
+})

@@ -1,0 +1,83 @@
+// Рисует картинки для README из тех же кадров, что и мод.
+// Запуск: node --experimental-strip-types tools/preview.mjs
+import { writeFileSync } from 'node:fs'
+import { registerHooks } from 'node:module'
+
+// Исходники импортируют соседей без расширения, node его требует
+registerHooks({
+  resolve: (name, context, next) =>
+    next(/^[.][.]?[/]/.test(name) && !/[.](ts|mjs)$/.test(name) ? `${name}.ts` : name, context),
+})
+const { COLUMNS, ROWS, poseAt, runsOf } = await import('../hooks/sprite.ts')
+const { SKINS, SKIN_NAMES } = await import('../hooks/skins.ts')
+
+const BACK = '#0f1720'
+const TEXT = '#c9d4e3'
+const FONT = 'font-family="ui-monospace,Consolas,monospace" text-anchor="middle"'
+
+// Полублок — два пикселя: верхний цветом текста, нижний цветом фона
+const cat = (pose, look, left, top, size) => {
+  const out = []
+  runsOf(pose, look).forEach((runs, row) => {
+    let x = 0
+    for (const { text, color, backgroundColor } of runs) {
+      const rect = (y, fill) =>
+        fill &&
+        out.push(
+          `<rect x="${left + x * size}" y="${top + y * size}" width="${text.length * size}" height="${size}" fill="${fill}"/>`,
+        )
+      rect(row * 2, text[0] === '▀' ? color : undefined)
+      rect(row * 2 + 1, text[0] === '▀' ? backgroundColor : text[0] === '▄' ? color : undefined)
+      x += text.length
+    }
+  })
+  return out.join('')
+}
+const svg = (width, height, title, body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" shape-rendering="crispEdges" role="img"><title>${title}</title><rect width="${width}" height="${height}" rx="12" fill="${BACK}"/>${body}</svg>`
+const label = (x, y, text) => `<text x="${x}" y="${y}" fill="${TEXT}" font-size="14" ${FONT}>${text}</text>`
+
+// Все персонажи: сверху без шапки, снизу в шапке
+{
+  const size = 6
+  const step = 11 * size + 70
+  const body = SKIN_NAMES.map((skin, i) => {
+    const left = (i % 5) * step + 35
+    const top = Math.floor(i / 5) * 190 + 24
+    // Кот занимает правую часть кадра: сдвигаем, чтобы пустое место не считалось
+    const shift = left - (COLUMNS - 11) * size
+    return (
+      cat(poseAt(1, 'rest'), { skin }, shift, top, size) +
+      cat(poseAt(1, 'rest'), { skin, hasHat: true }, shift, top + 72, size) +
+      label(left + 33, top + 154, skin)
+    )
+  }).join('')
+  writeFileSync(new URL('../assets/skins.svg', import.meta.url), svg(step * 5, 396, 'Ten characters', body))
+}
+
+// Занятия: по восемь кадров, сменяются стилями CSS
+{
+  const size = 8
+  const count = 8
+  const seconds = count * 0.16
+  const modes = [
+    ['think', 'thinks', 'bajt'],
+    ['code', 'codes', 'fox'],
+    ['read', 'reads', 'penguin'],
+    ['ask', 'needs you', 'owl'],
+  ]
+  const style = `<style>.f{visibility:hidden;animation:f ${seconds}s steps(1) infinite}@keyframes f{0%{visibility:visible}${100 / count}%{visibility:hidden}}${Array.from({ length: count }, (_, n) => `.f${n}{animation-delay:${(n * 0.16).toFixed(2)}s}`).join('')}@media (prefers-reduced-motion:reduce){.f{animation:none}.f0{visibility:visible}}</style>`
+  const step = COLUMNS * size + 40
+  const body = modes
+    .map(([mode, title, skin], i) => {
+      const left = i * step + 20
+      const frames = Array.from(
+        { length: count },
+        (_, n) =>
+          `<g class="f f${n}">${cat(poseAt(mode === 'read' ? n * 3 : n, mode), { skin, hasHat: true }, left, 24, size)}</g>`,
+      ).join('')
+      return frames + label(left + (COLUMNS * size) / 2, 24 + ROWS * 2 * size + 28, title)
+    })
+    .join('')
+  writeFileSync(new URL('../assets/activities.svg', import.meta.url), svg(step * 4, 150, 'What they do', style + body))
+}
