@@ -3,6 +3,7 @@
 // Рисунок смотрит вправо, на экране он отражается.
 type Ten = readonly [string, string, string, string, string, string, string, string, string, string]
 type Three = readonly [string, string, string]
+type Five = readonly [string, string, string, string, string]
 export type Pixel = readonly [x: number, y: number, color: string]
 type Swing = Record<'low' | 'middle' | 'high', readonly Pixel[]>
 
@@ -15,6 +16,9 @@ export type Animal = {
   // Закрытые глаза: чем залить глаз и каким цветом черта века
   lid: readonly [fill: string, line: string]
   tail: Swing
+  // Лёжа: пять нижних рядов во всю ширину кадра, голова от front ложится поверх
+  lying: Five
+  lyingTail: Swing
 }
 
 const stub = (color: string, x = 2): Swing => ({
@@ -56,6 +60,18 @@ const cat: Animal = {
     middle: [[2, 9, 'T'], [1, 8, 'T'], [0, 7, 'T']],
     high: [[2, 8, 'T'], [1, 7, 'T'], [0, 6, 'T']],
   },
+  lying: [
+    '...........GSGGS....',
+    '..........GGSGGSG...',
+    '..........GGSGGSGG..',
+    '.........GGGGGGGGG..',
+    '.DDD.DDDGGLLLLDDDD..',
+  ],
+  lyingTail: {
+    low: [[18, 9, 'T'], [19, 8, 'T']],
+    middle: [[18, 8, 'T'], [19, 7, 'T']],
+    high: [[18, 7, 'T'], [19, 6, 'T']],
+  },
 }
 
 const fox: Animal = {
@@ -92,6 +108,18 @@ const fox: Animal = {
     middle: [[2, 9, 'G'], [2, 8, 'G'], [1, 8, 'G'], [1, 7, 'G'], [0, 8, 'L'], [0, 7, 'L']],
     high: [[2, 9, 'G'], [2, 8, 'G'], [1, 8, 'G'], [1, 7, 'G'], [0, 7, 'L'], [0, 6, 'L']],
   },
+  lying: [
+    '...........GGGGG....',
+    '..........GGGGGGG...',
+    '..........GGGGGGGG..',
+    '.........GGGGGGGGG..',
+    '.DDD.DDDLLLLLLDDDD..',
+  ],
+  lyingTail: {
+    low: [[18, 9, 'G'], [18, 8, 'G'], [19, 9, 'L'], [19, 8, 'L']],
+    middle: [[18, 8, 'G'], [18, 7, 'G'], [19, 8, 'L'], [19, 7, 'L']],
+    high: [[18, 8, 'G'], [18, 7, 'G'], [19, 7, 'L'], [19, 6, 'L']],
+  },
 }
 
 const panda: Animal = {
@@ -123,6 +151,14 @@ const panda: Animal = {
   turnedHat: ['..RRRRRDD..', 'HRRHHHHDDG.', 'HGGGGGGGGGG'],
   lid: ['D', 'G'],
   tail: stub('G', 1),
+  lying: [
+    '...........DGGGG....',
+    '..........DDDGGGG...',
+    '..........DDDGGGGG..',
+    '.........DDDGGGDDD..',
+    '.DDD.DDDDDGGGGDDDD..',
+  ],
+  lyingTail: stub('G', 18),
 }
 
 const bunny: Animal = {
@@ -154,6 +190,14 @@ const bunny: Animal = {
   turnedHat: ['..RRRR.GG..', 'HRRHHHHGT..', 'HGGGGGGGTG.'],
   lid: ['G', 'D'],
   tail: stub('L', 1),
+  lying: [
+    '...........GGGGG....',
+    '..........GGGGGGG...',
+    '..........GGGGGGGG..',
+    '.........GGGGGGGGG..',
+    '.LLL.LLLGGLLLLLLLL..',
+  ],
+  lyingTail: stub('L', 18),
 }
 
 const penguin: Animal = {
@@ -185,6 +229,14 @@ const penguin: Animal = {
   turnedHat: ['..RRRRRR...', 'HRRHHHHHG..', 'HGGGGGGGGG.'],
   lid: ['L', 'D'],
   tail: stub('G'),
+  lying: [
+    '...........GGGG.....',
+    '..........GGGGGG....',
+    '..........DDDDGGG...',
+    '.........GGDDDGGGG..',
+    '..GG..LLLLLLLLLPPP..',
+  ],
+  lyingTail: stub('G', 18),
 }
 
 const deer: Animal = {
@@ -216,6 +268,14 @@ const deer: Animal = {
   turnedHat: ['.O.OHRRRO.O', '..OOHHHHOO.', 'DDGGGGGGGGD'],
   lid: ['G', 'D'],
   tail: stub('L'),
+  lying: [
+    '...........GSGGS....',
+    '..........GGGSGGG...',
+    '..........GSGGSGGG..',
+    '.........GGGGGGGGG..',
+    '.DDD.DDDGGLLLLDDDD..',
+  ],
+  lyingTail: stub('L', 18),
 }
 
 const owl: Animal = {
@@ -247,6 +307,14 @@ const owl: Animal = {
   turnedHat: ['..RRRRR..D.', 'HRRHHHHGDD.', 'HGGLLLGLLLG'],
   lid: ['L', 'D'],
   tail: stub('D'),
+  lying: [
+    '...........DDDD.....',
+    '..........DDGDDG....',
+    '..........GDDGDDD...',
+    '.........GGGDDGDDD..',
+    '..PP..PPLSLSLSLDDD..',
+  ],
+  lyingTail: stub('D', 18),
 }
 
 export const ANIMALS = { cat, fox, panda, bunny, penguin, deer, owl }

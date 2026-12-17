@@ -77,6 +77,8 @@ export const register: Register = on => {
   let isOnScreen = false
   let isWorking = false
   let isAsking = false
+  // Фоновые команды, агенты и сценарии, которых Claude ждёт между ответами
+  let hasBackground = false
   let isHoliday = false
   let hatMode: HatMode = 'auto'
   let skin: SkinName = DEFAULT_SKIN
@@ -90,7 +92,8 @@ export const register: Register = on => {
   const modeNow = (): Mode => {
     if (isAsking) return 'ask'
     if (isWorking) return running.at(-1) ?? (tick < holdUntil ? held : 'think')
-    return tick < doneUntil ? 'done' : 'rest'
+    if (tick < doneUntil) return 'done'
+    return hasBackground ? 'wait' : 'rest'
   }
   let shown = poseAt(tick, modeNow())
 
@@ -210,6 +213,20 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // Список приходит в конце каждого ответа. Закончилась фоновая работа — Claude
+  // просыпается, отвечает, и список обновляется
+  on('classic.Stop', ($, e, next) => {
+    hasBackground = (e.background_tasks ?? []).length > 0
+
+    return next(e)
+  })
+
+  on('session.end', ($, e, next) => {
+    hasBackground = false
+
+    return next(e)
+  })
+
   on('tool.call', async ($, e, next) => {
     const activity = activityOf(e.tool)
     if (activity === null) return next(e)
@@ -237,6 +254,14 @@ export const register: Register = on => {
     const mode = modeNow()
     shown = poseAt(tick, mode)
 
-    return <Box key={mode}>{picture({ Box, Text }, runsOf(shown, look()))}</Box>
+    // Пустая клетка справа, чтобы зверь не сидел на самом краю экрана;
+    // в узком окне отступа нет, иначе зверь не поместится
+    const gap = e.props.maxColumns > COLUMNS ? 1 : 0
+
+    return (
+      <Box key={mode} paddingRight={gap}>
+        {picture({ Box, Text }, runsOf(shown, look()))}
+      </Box>
+    )
   })
 }

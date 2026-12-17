@@ -52,6 +52,42 @@ test('ошибка инструмента проходит дальше без �
   expect(JSON.stringify(answer).includes('нельзя')).toBe(true)
 })
 
+test('лежит, пока в фоне идёт работа, и встаёт, когда она закончилась', async ($, on) => {
+  const clock = mock.clock(on)
+  mock.store(on)
+  on('command.register', () => ({ value: { command: 'bajt' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('ui.invalidate', () => ({ value: undefined }))
+  on('classic.Stop', () => ({}))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+
+  const shows = async (mode: string, isWorking: boolean) => {
+    const ui = await $.ui.mount(site(isWorking))
+    expect(await ui.find({ key: mode })).toBeDefined()
+    await ui.unmount()
+  }
+  const answer = async (background_tasks: { id: string; type: string; status: string; description: string }[]) => {
+    await shows('think', true)
+    await $.classic.Stop({ stop_hook_active: false, background_tasks })
+    await shows('done', false)
+    await clock.advance(160 * 33)
+  }
+
+  await answer([{ id: 'w1', type: 'workflow', status: 'running', description: 'slice' }])
+  await shows('wait', false)
+  await answer([])
+  await shows('rest', false)
+})
+
+test('справа от зверя пустая клетка, если для неё есть место', async $ => {
+  for (const [maxColumns, gap] of [[COLUMNS + 1, 1], [COLUMNS, 0]] as const) {
+    const ui = await $.ui.mount(site(false, maxColumns))
+    const box = await ui.find({ key: 'rest' })
+    expect(box?.props.paddingRight).toBe(gap)
+    await ui.unmount()
+  }
+})
+
 test('шапка каждый год с 15 декабря по 1 января', () => {
   const at = (year: number, month: number, day: number, hour = 0, minute = 0) =>
     isHatTime(new Date(year, month - 1, day, hour, minute).getTime())
@@ -136,7 +172,9 @@ test('скинов десять, у каждого есть все цвета р
     for (const line of [...front, ...turned, ...frontHat, ...turnedHat]) {
       expect(line.length).toBe(11)
     }
-    const used = [front, turned, frontHat, turnedHat].flat().join('') + 'MVAYRHUXWT'
+    for (const line of animal.lying) expect(line.length).toBe(COLUMNS)
+    const used =
+      [front, turned, frontHat, turnedHat, animal.lying].flat().join('') + 'MVAYRHUXWT'
     for (const key of used.replaceAll('.', '')) {
       expect(/^#[0-9a-f]{6}$/.test(palette[key] ?? '')).toBe(true)
     }
@@ -155,8 +193,8 @@ test('инструменты разобраны по занятиям', () => {
 })
 
 test('каждый кадр ровно нужного размера', () => {
-  for (const mode of ['rest', 'think', 'code', 'read', 'done', 'ask'] as const) {
-    for (let tick = 0; tick < 40; tick += 1) {
+  for (const mode of ['rest', 'think', 'code', 'read', 'done', 'ask', 'wait'] as const) {
+    for (let tick = 0; tick < 48; tick += 1) {
       for (const hasHat of [false, true]) {
         const rows = runsOf(poseAt(tick, mode), { hasHat })
         expect(rows.length).toBe(ROWS)

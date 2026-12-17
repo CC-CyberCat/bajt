@@ -51,11 +51,12 @@ claude plugin install bajt --marketplace CC-CyberCat/bajt
 | читает, ищет · reads, searches | смотрит в экран · reads the screen |
 | думает · thinks | машет хвостом, моргает · swings the tail, blinks |
 | закончил · is done | машет лапой · waves |
+| ждёт фоновую работу · waits for background work | лежит и дремлет · lies down and dozes |
 | ждёт вас · needs you | машет лапой, рядом «!» · waves beside a "!" |
 
 ## Приватность · Privacy
 
-Мод видит только название инструмента, который запускает Claude, ничего не меняет в его работе и ничего не отправляет в сеть. На диске хранятся две настройки: персонаж и шапка. · *The mod looks only at the name of the tool Claude runs, changes nothing about the call and sends nothing over the network. It stores two settings: the character and the hat.*
+Мод видит только название инструмента, который запускает Claude, и есть ли работа в фоне, ничего не меняет в его работе и ничего не отправляет в сеть. На диске хранятся две настройки: персонаж и шапка. · *The mod looks only at the name of the tool Claude runs and whether background work is running, changes nothing about the call and sends nothing over the network. It stores two settings: the character and the hat.*
 
 ## Разработка · Development
 

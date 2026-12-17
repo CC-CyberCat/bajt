@@ -11,13 +11,15 @@ type Pose = {
   eyes: 'ahead' | 'closed'
   tail: keyof Animal['tail']
   isTurned?: boolean
+  isLying?: boolean
   // Лапа и предметы рядом со зверем
   extra?: readonly Pixel[]
 }
 
 // rest — ждёт задания, think — думает, code — пишет код и запускает команды,
-// read — читает и ищет, done — ответ готов, ask — ждёт решения человека
-export type Mode = 'rest' | 'think' | 'code' | 'read' | 'done' | 'ask'
+// read — читает и ищет, done — ответ готов, ask — ждёт решения человека,
+// wait — ответа нет, но в фоне ещё идёт работа
+export type Mode = 'rest' | 'think' | 'code' | 'read' | 'done' | 'ask' | 'wait'
 
 const SWING = ['low', 'middle', 'high', 'middle'] as const
 const swing = (i: number): Pose['tail'] => SWING[i % SWING.length] ?? 'low'
@@ -106,12 +108,23 @@ const MARK: readonly Pixel[] = [
 const DONE = wave([])
 const ASK = wave(MARK)
 
+// Лежит и дремлет: хвост ходит медленно, глаза открыты две трети круга
+const WAIT: readonly Pose[] = times(CIRCLE * 2, i => ({
+  eyes: i < CIRCLE + CIRCLE / 3 ? 'ahead' : 'closed',
+  tail: swing(i >> 2),
+  isLying: true,
+}))
+
 const REST: Pose = { eyes: 'ahead', tail: 'low' }
 const BLINK: Pose = { ...REST, eyes: 'closed' }
 
 // Закрытый глаз: верх залит, на нижнем ряду — черта века
 const shut = (line: string, y: number, [fill, lid]: Animal['lid']): string =>
   y >= 3 && y <= 5 ? line.replace(/[NE]/g, y === 5 ? lid : fill) : line
+
+// Лёжа видна только голова от front, опущенная на два ряда, и тело сбоку
+const HEAD_ROWS = 7
+const HEAD_DROP = 2
 
 const pixels = (pose: Pose, animal: Animal, hasHat: boolean): string[][] => {
   const grid = times(ROWS * 2, () => times(COLUMNS, () => '.'))
@@ -120,13 +133,19 @@ const pixels = (pose: Pose, animal: Animal, hasHat: boolean): string[][] => {
     if (row !== undefined && color !== '.') row[x] = color
   }
 
-  for (const pixel of animal.tail[pose.tail]) put(...pixel)
+  const drop = pose.isLying ? HEAD_DROP : 0
+  for (const pixel of (pose.isLying ? animal.lyingTail : animal.tail)[pose.tail]) put(...pixel)
+  if (pose.isLying) {
+    animal.lying.forEach((line, y) => {
+      for (const pixel of strip(line, 0, ROWS * 2 - animal.lying.length + y)) put(...pixel)
+    })
+  }
 
   const body = pose.isTurned ? animal.turned : animal.front
   const hat = pose.isTurned ? animal.turnedHat : animal.frontHat
   const lines = hasHat ? [...hat, ...body.slice(hat.length)] : body
-  lines.forEach((line, y) =>
-    [...(pose.eyes === 'closed' ? shut(line, y, animal.lid) : line)].forEach((color, x) => put(x, y, color)),
+  lines.slice(0, pose.isLying ? HEAD_ROWS : undefined).forEach((line, y) =>
+    [...(pose.eyes === 'closed' ? shut(line, y, animal.lid) : line)].forEach((color, x) => put(x, y + drop, color)),
   )
   for (const pixel of pose.extra ?? []) put(...pixel)
 
@@ -184,6 +203,7 @@ const FRAMES: Record<Exclude<Mode, 'rest'>, readonly Pose[]> = {
   read: READ,
   done: DONE,
   ask: ASK,
+  wait: WAIT,
 }
 
 export const poseAt = (tick: number, mode: Mode): Pose => {

@@ -65,6 +65,7 @@ const label = (x, y, text) => `<text x="${x}" y="${y}" fill="${TEXT}" font-size=
     ['code', 'codes', 'fox'],
     ['read', 'reads', 'penguin'],
     ['ask', 'needs you', 'owl'],
+    ['wait', 'waits', 'bajt'],
   ]
   const style = `<style>.f{visibility:hidden;animation:f ${seconds}s steps(1) infinite}@keyframes f{0%{visibility:visible}${100 / count}%{visibility:hidden}}${Array.from({ length: count }, (_, n) => `.f${n}{animation-delay:${(n * 0.16).toFixed(2)}s}`).join('')}@media (prefers-reduced-motion:reduce){.f{animation:none}.f0{visibility:visible}}</style>`
   const step = COLUMNS * size + 40
@@ -74,10 +75,10 @@ const label = (x, y, text) => `<text x="${x}" y="${y}" fill="${TEXT}" font-size=
       const frames = Array.from(
         { length: count },
         (_, n) =>
-          `<g class="f f${n}">${cat(poseAt(mode === 'read' ? n * 3 : n, mode), { skin, hasHat: true }, left, 24, size)}</g>`,
+          `<g class="f f${n}">${cat(poseAt(mode === 'read' ? n * 3 : mode === 'wait' ? n * 6 : n, mode), { skin, hasHat: true }, left, 24, size)}</g>`,
       ).join('')
       return frames + label(left + (COLUMNS * size) / 2, 24 + ROWS * 2 * size + 28, title)
     })
     .join('')
-  writeFileSync(new URL('../assets/activities.svg', import.meta.url), svg(step * 4, 150, 'What they do', style + body))
+  writeFileSync(new URL('../assets/activities.svg', import.meta.url), svg(step * modes.length, 150, 'What they do', style + body))
 }
