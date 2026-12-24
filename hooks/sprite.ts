@@ -2,8 +2,8 @@ import type { Animal, Pixel } from './animals'
 import { DEFAULT_SKIN, SKINS } from './skins'
 import type { Color, SkinName } from './skins'
 
-// Занятия Байта и его друзей. Сами фигуры — в animals.ts, цвета — в skins.ts.
-// Одна клетка терминала = два пикселя по высоте.
+// Activities of Bajt and friends. The shapes are in animals.ts, the colors in skins.ts.
+// One terminal cell is two pixels high.
 export const COLUMNS = 20
 export const ROWS = 5
 
@@ -12,13 +12,13 @@ type Pose = {
   tail: keyof Animal['tail']
   isTurned?: boolean
   isLying?: boolean
-  // Лапа и предметы рядом со зверем
+  // The paw and the things beside the animal
   extra?: readonly Pixel[]
 }
 
-// rest — ждёт задания, think — думает, code — пишет код и запускает команды,
-// read — читает и ищет, done — ответ готов, ask — ждёт решения человека,
-// wait — ответа нет, но в фоне ещё идёт работа
+// rest: waits for a task, think: thinks, code: writes code and runs commands,
+// read: reads and searches, done: the answer is ready, ask: waits for a person to decide,
+// wait: no reply in progress, but background work is still running
 export type Mode = 'rest' | 'think' | 'code' | 'read' | 'done' | 'ask' | 'wait'
 
 const SWING = ['low', 'middle', 'high', 'middle'] as const
@@ -28,12 +28,12 @@ const times = <T,>(length: number, make: (i: number) => T): T[] =>
 const strip = (colors: string, left: number, y: number): Pixel[] =>
   [...colors].map((color, x): Pixel => [left + x, y, color])
 
-// Моргает один раз за круг из 24 кадров, примерно раз в четыре секунды
+// Blinks once per 24-frame loop, about every four seconds
 const CIRCLE = 24
 const blink = (i: number): Pose['eyes'] => (i === CIRCLE - 1 ? 'closed' : 'ahead')
 
-// Думает: рядом облачко, в нём слева направо (на экране) загораются три точки. Без облачка
-// видно только кончик хвоста, и кажется, что зверь ничего не делает
+// Thinks: a cloud beside it, where three dots light up from left to right (on screen). Without
+// the cloud only the tip of the tail moves, and the animal seems to do nothing
 const CLOUD: readonly Pixel[] = [
   [12, 5, 'A'],
   [13, 4, 'A'],
@@ -54,8 +54,8 @@ const THINK: readonly Pose[] = times(CIRCLE, i => ({
   ],
 }))
 
-// Ноутбук сбоку: зверь повёрнут к нему и бьёт двумя лапами по очереди,
-// по крышке бегут строки, искры в цветах зверя и ноутбука летят вверх
+// A laptop at the side: the animal is turned to it and taps with two paws in turn,
+// lines run across the lid, sparks in the colors of the animal and the laptop fly up
 const KEYS = ['MLMMAMMM', 'MMGMMLMM', 'MAMMGMMM'] as const
 const GLOW = ['L', 'A', 'V', 'A', 'G', 'V'] as const
 const LID: readonly Pixel[] = [
@@ -67,7 +67,7 @@ const SPARKS = [
   [14, 5, 'A'],
   [16, 2, 'G'],
 ] as const
-// Дальняя лапа темнее и тянется дальше, ближняя рисуется поверх
+// The far paw is darker and reaches further, the near one is drawn on top
 const FAR_ARM: readonly Pixel[] = [[8, 7, 'X'], [9, 7, 'X'], [10, 7, 'X'], [11, 7, 'X']]
 const NEAR_DOWN: readonly Pixel[] = [...FAR_ARM, [12, 6, 'T'], [8, 8, 'U'], [9, 8, 'U'], [10, 8, 'W']]
 const NEAR_UP: readonly Pixel[] = [...FAR_ARM, [12, 8, 'T'], [8, 8, 'U'], [9, 7, 'U'], [10, 6, 'W']]
@@ -84,8 +84,8 @@ const CODE: readonly Pose[] = times(CIRCLE, i => ({
   ],
 }))
 
-// Чтение с того же ноутбука: лапа лежит на краю, клавиши не горят, искр нет,
-// по экрану сверху вниз медленно идёт подсвеченная строка
+// Reading on the same laptop: a paw rests on the edge, the keys are dark, there are no sparks,
+// and a highlighted line moves slowly down the screen
 const READ: readonly Pose[] = times(CIRCLE, i => ({
   eyes: blink(i),
   tail: swing(i >> 2),
@@ -103,7 +103,7 @@ const READ: readonly Pose[] = times(CIRCLE, i => ({
   ],
 }))
 
-// Взмах лапой: два положения по два кадра
+// A wave of the paw: two positions, two frames each
 const RAISED: readonly Pixel[] = [[8, 7, 'U'], [9, 7, 'U'], [10, 6, 'U'], [11, 5, 'U']]
 const wave = (extra: readonly Pixel[]): Pose[] =>
   times(CIRCLE, i => {
@@ -129,7 +129,7 @@ const MARK: readonly Pixel[] = [
 const DONE = wave([])
 const ASK = wave(MARK)
 
-// Спит: глаза закрыты, хвост ходит медленно. Сон рисует dream.ts
+// Sleeps: eyes closed, the tail moves slowly. dream.ts draws the dream
 const WAIT: readonly Pose[] = times(CIRCLE * 2, i => ({
   eyes: 'closed',
   tail: swing(i >> 2),
@@ -139,11 +139,11 @@ const WAIT: readonly Pose[] = times(CIRCLE * 2, i => ({
 const REST: Pose = { eyes: 'ahead', tail: 'low' }
 const BLINK: Pose = { ...REST, eyes: 'closed' }
 
-// Закрытый глаз: верх залит, на нижнем ряду — черта века
+// A closed eye: the top is filled, the bottom row is the eyelid line
 const shut = (line: string, y: number, [fill, lid]: Animal['lid']): string =>
   y >= 3 && y <= 5 ? line.replace(/[NE]/g, y === 5 ? lid : fill) : line
 
-// Лёжа видна только голова от front, опущенная на два ряда, и тело сбоку
+// Lying down: only the head from front is visible, two rows lower, and the body from the side
 const HEAD_ROWS = 7
 const HEAD_DROP = 2
 
@@ -170,7 +170,7 @@ const pixels = (pose: Pose, animal: Animal, hasHat: boolean): string[][] => {
   )
   for (const pixel of pose.extra ?? []) put(...pixel)
 
-  // Координаты выше — для зверя слева; на экране он справа, предметы слева
+  // The coordinates above are for an animal on the left; on screen it is on the right, things on the left
   return grid.map(row => row.reverse())
 }
 
@@ -180,7 +180,7 @@ export type Run = {
   backgroundColor?: Color
 }
 
-// Строка терминала — цветные отрезки из полублоков; соседние одинаковые склеены
+// A terminal row is colored runs of half blocks; equal neighbors are merged
 export const runsOf = (
   pose: Pose,
   { hasHat = false, skin = DEFAULT_SKIN }: { hasHat?: boolean; skin?: SkinName } = {},
@@ -228,7 +228,7 @@ const FRAMES: Record<Exclude<Mode, 'rest'>, readonly Pose[]> = {
 }
 
 export const poseAt = (tick: number, mode: Mode): Pose => {
-  // В покое моргает примерно раз в пять секунд
+  // At rest it blinks about every five seconds
   if (mode === 'rest') return tick % 32 === 0 ? BLINK : REST
   const frames = FRAMES[mode]
   return frames[tick % frames.length] ?? REST

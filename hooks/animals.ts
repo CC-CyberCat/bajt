@@ -1,6 +1,6 @@
-// Фигуры зверей: 11 точек в ширину, 10 в высоту. Буквы — роли цветов (skins.ts).
-// Глаза у всех в рядах 3–5 и на одних местах, поэтому занятия общие для всех.
-// Рисунок смотрит вправо, на экране он отражается.
+// Animal shapes: 11 dots wide, 10 high. Letters are color roles (skins.ts).
+// Everyone has eyes in rows 3–5 at the same spots, so the activities are shared by all.
+// The drawing faces right; on screen it is mirrored.
 type Ten = readonly [string, string, string, string, string, string, string, string, string, string]
 type Three = readonly [string, string, string]
 type Five = readonly [string, string, string, string, string]
@@ -10,13 +10,13 @@ type Swing = Record<'low' | 'middle' | 'high', readonly Pixel[]>
 export type Animal = {
   front: Ten
   turned: Ten
-  // Шапка заменяет три верхних ряда: колпак с помпоном свисает на одно ухо
+  // The hat replaces the three top rows: a cap whose pompom hangs over one ear
   frontHat: Three
   turnedHat: Three
-  // Закрытые глаза: чем залить глаз и каким цветом черта века
+  // Closed eyes: what fills the eye and the color of the eyelid line
   lid: readonly [fill: string, line: string]
   tail: Swing
-  // Лёжа: пять нижних рядов во всю ширину кадра, голова от front ложится поверх
+  // Lying down: five bottom rows across the whole frame, the head from front goes on top
   lying: Five
   lyingTail: Swing
 }
@@ -102,7 +102,7 @@ const fox: Animal = {
   frontHat: ['..RRRRRR..D', 'HRRHHHHH.DD', 'HGGGGGGGGGG'],
   turnedHat: ['..RRRRR..D.', 'HRRHHHH.DD.', 'HGGGGGGGGGG'],
   lid: ['G', 'D'],
-  // Пышный хвост с белым концом
+  // A fluffy tail with a white tip
   tail: {
     low: [[2, 9, 'G'], [2, 8, 'G'], [1, 9, 'G'], [1, 8, 'G'], [0, 9, 'L'], [0, 8, 'L']],
     middle: [[2, 9, 'G'], [2, 8, 'G'], [1, 8, 'G'], [1, 7, 'G'], [0, 8, 'L'], [0, 7, 'L']],

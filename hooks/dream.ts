@@ -1,12 +1,12 @@
 import { SKINS } from './skins'
 import type { Run } from './sprite'
 
-// Сон спящего зверя: облачко в пустом углу над спиной, по нему бегут названия
-// фоновых задач. Угол — девять клеток слева в двух верхних строках кадра.
+// The dream of a sleeping animal: a cloud in the empty corner above its back, with the names
+// of background tasks running through it. The corner is nine cells on the left of the two top rows.
 export const DREAM_COLUMNS = 9
-// Буква в треть секунды: успеваешь прочитать
+// A third of a second per letter: slow enough to read
 const TICKS_PER_LETTER = 2
-// Длинное описание обрезаем, чтобы очередь дошла до остальных задач
+// Long descriptions are cut so that the other tasks get their turn
 const MAX_NAME = 48
 const MAX_TASKS = 6
 
@@ -14,11 +14,11 @@ const { A: CLOUD, E: INK } = SKINS.bajt.palette
 
 type Task = { type: string; description?: string }
 
-// Только знаки шириной в одну клетку: значки и иероглифы сломали бы рисунок
+// Only characters one cell wide: emoji and CJK characters would break the drawing
 const plain = (text: string): string =>
   text
     .replace(/\s+/g, ' ')
-    .replace(/[^ -~À-ɏЀ-ӿ–—«»…№]/g, '')
+    .replace(/[^ -~À-ɏ\u0400-\u04ff–—«»…№]/g, '')
     .trim()
 
 export const dreamOf = (tasks: readonly Task[]): string => {
@@ -29,14 +29,14 @@ export const dreamOf = (tasks: readonly Task[]): string => {
   return names.map(name => `z z Z  ${name}  `).join('')
 }
 
-// Девять букв, которые видны сейчас
+// The nine letters visible now
 export const dreamAt = (tick: number, dream: string): string => {
   if (dream === '') return ''
   const start = Math.floor(tick / TICKS_PER_LETTER) % dream.length
   return dream.repeat(Math.ceil(DREAM_COLUMNS / dream.length) + 1).slice(start, start + DREAM_COLUMNS)
 }
 
-// Срезать слева у строки клетки, занятые облачком
+// Cut the cells taken by the cloud from the left of a row
 const withoutLeft = (row: readonly Run[], count: number): Run[] => {
   let left = count
   return row.flatMap(run => {
@@ -50,7 +50,7 @@ export const withDream = (rows: Run[][], seen: string): Run[][] => {
   if (seen === '') return rows
   const cloud: Run[][] = [
     [{ text: seen, color: INK, backgroundColor: CLOUD }],
-    // Нижний край облачка и пузырёк к голове
+    // The bottom edge of the cloud and the bubble leading to the head
     [{ text: ' ' }, { text: '▀▀▀▀▀▀', color: CLOUD }, { text: ' ' }, { text: '▄', color: CLOUD }],
   ]
   return rows.map((row, y) => {
