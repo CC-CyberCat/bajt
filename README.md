@@ -10,8 +10,6 @@
 /plugin install bajt --marketplace CC-CyberCat/bajt
 ```
 
-[English](#install) · [Русский](#по-русски)
-
 </div>
 
 Bajt ("byte") is a kitten. It thinks when Claude thinks, types when Claude writes code, waves when Claude needs you and sleeps while background tasks run. Nine friends can take its place: a fox, a panda, an owl and more. Free, MIT license.
@@ -68,7 +66,7 @@ To update: `claude plugin marketplace update bajt`, then `claude plugin update b
 | `/bajt next` | switch to the next one |
 | `/bajt list` | list them all |
 
-Cats: `bajt`, `smoke`, `gingerbread`, `neon`. Others: `fox`, `panda`, `bunny`, `penguin`, `deer`, `owl`.
+Cats: Bajt `bajt`, Smoke `smoke`, Gingerbread `gingerbread`, Neon `neon`. Others: Spark `fox`, Bamboo `panda`, Fluffy `bunny`, Icy `penguin`, Hazel `deer`, Luna `owl`.
 
 In the menu, press a digit, or Tab and Enter, to pick. Press `h` for the hat and Esc to close. Your choice is kept across sessions.
 
@@ -92,61 +90,3 @@ node --experimental-strip-types tools/preview.mjs
 Found a bug or have an idea? [Open an issue](https://github.com/CC-CyberCat/bajt/issues).
 
 All characters are original to this plugin. [MIT license](LICENSE).
-
----
-
-## По-русски
-
-Байт – пиксельный котёнок, который живёт справа от строки ввода Claude Code. Он думает, когда думает Claude, стучит по ноутбуку, когда Claude пишет код, машет лапой, когда Claude ждёт вас, и спит, пока идут фоновые задачи. Вместо него можно позвать любого из девяти друзей. Бесплатно, лицензия MIT.
-
-### Установка
-
-В терминале, в строке ввода Claude Code:
-
-```
-/plugin install bajt --marketplace CC-CyberCat/bajt
-```
-
-Ответьте `y` на вопрос о добавлении источника и нажмите Enter, чтобы поставить для себя (user).
-
-Или из командной строки:
-
-```
-claude plugin install bajt --marketplace CC-CyberCat/bajt
-```
-
-Нужен полноэкранный режим терминала: `"tui": "fullscreen"` в `~/.claude/settings.json`. Затем откройте новую сессию. Работает на Claude Code 2.1.351; установка и тесты проверены и на 2.1.358.
-
-Обновить: `claude plugin marketplace update bajt`, затем `claude plugin update bajt@bajt`. Удалить: `claude plugin uninstall bajt@bajt`.
-
-### Чем они заняты
-
-| Claude | Персонаж |
-| --- | --- |
-| думает | рядом облачко с бегущими точками |
-| читает, ищет | смотрит в экран |
-| пишет код, запускает команды и агентов | стучит по ноутбуку |
-| ждёт вас | машет лапой, рядом «!» |
-| закончил | машет лапой |
-| ждёт фоновую работу | спит, и ему снятся названия задач |
-
-### Персонажи и меню
-
-| Команда | Что делает |
-| --- | --- |
-| `/bajt` | меню с персонажами и шапкой |
-| `/bajt fox` | сразу выбрать, можно по-русски: `/bajt искра` |
-| `/bajt next` | следующий |
-| `/bajt list` | список |
-
-Коты: Байт `bajt`, Дымка `smoke`, Пряник `gingerbread`, Неон `neon`. Другие звери: лис Искра `fox`, панда Бамбук `panda`, кролик Пушинка `bunny`, пингвин Льдинка `penguin`, олень Орешек `deer`, сова Луна `owl`.
-
-В меню: цифры или Tab и Enter – выбрать, `h` – шапка, Esc – закрыть. Выбор запоминается для всех окон.
-
-**Красные шапки** все надевают с 15 декабря по 1 января. Клавиша `h` в меню переключает: по праздникам, всегда, никогда.
-
-### Приватность
-
-Плагин видит, работает Claude или ждёт, название инструмента, который он запускает, и названия фоновых задач (их он показывает во сне на вашем экране). На диске хранятся две настройки: персонаж и шапка. В сеть ничего не отправляется, команды не запускаются, работа Claude не меняется.
-
-Ошибка или идея? [Напишите в Issues](https://github.com/CC-CyberCat/bajt/issues).

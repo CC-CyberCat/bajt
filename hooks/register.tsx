@@ -8,31 +8,31 @@ import { COLUMNS, ROWS, poseAt, runsOf } from './sprite'
 import type { Mode, Run } from './sprite'
 
 const TICK_MS = 160
-// Короткие вызовы мелькают: занятие держится ещё около двух секунд
+// Short calls flicker by: the activity stays for about two more seconds
 const HOLD_TICKS = 12
-// Сколько машет, когда ответ готов: около пяти секунд
+// How long it waves when the answer is ready: about five seconds
 const DONE_TICKS = 32
-// Раз в минуту сверяем дату (окно может быть открыто в полночь) и выбор
-// (его могли сменить в другом окне)
+// Once a minute check the date (the window may be open at midnight) and the choice
+// (it may have been changed in another window)
 const CHECK_MS = 60_000
 
 const COMMAND = 'bajt'
 const MENU = 'bajt-menu'
-// Меню уже этого показывает только список, без картинки
+// A menu narrower than this shows only the list, without the picture
 const MENU_WITH_PICTURE = 48
 const LIST_COLUMNS = 26
 
-// Шапка: по праздникам, всегда или никогда
+// The hat: on holidays, always or never
 const HAT_MODES = ['auto', 'on', 'off'] as const
 type HatMode = (typeof HAT_MODES)[number]
 const HAT_TITLES: Record<HatMode, string> = {
-  auto: 'по праздникам / holidays',
-  on: 'всегда / always',
-  off: 'никогда / never',
+  auto: 'holidays',
+  on: 'always',
+  off: 'never',
 }
 const hatModeOf = (value: unknown): HatMode => HAT_MODES.find(mode => mode === value) ?? 'auto'
 
-// По праздникам — каждый год с 15 декабря по 1 января включительно, по местному времени
+// Holidays: every year from December 15 to January 1 inclusive, local time
 export const isHatTime = (now: number): boolean => {
   const date = new Date(now)
   const month = date.getMonth() + 1
@@ -40,26 +40,31 @@ export const isHatTime = (now: number): boolean => {
   return (month === 12 && day >= 15) || (month === 1 && day === 1)
 }
 
-// Эти инструменты ждут человека, а не работают
+// These tools wait for a person rather than work
 const ASK_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode'])
 const READ_TOOLS = new Set(['Read', 'Grep', 'Glob', 'WebSearch', 'WebFetch', 'ToolSearch'])
 
 export const activityOf = (tool: string): 'code' | 'read' | null => {
   if (ASK_TOOLS.has(tool)) return null
   if (READ_TOOLS.has(tool) || /^mcp__.*(search|fetch|read|get|list)/.test(tool)) return 'read'
-  // Всё остальное — команды, правки, агенты, навыки — тоже работа
+  // Everything else (commands, edits, agents, skills) is work too
   return 'code'
 }
 
 const isCat = (name: SkinName): boolean => SKINS[name].animal === ANIMALS.cat
 const GROUPS = [
-  { title: 'Коты / Cats', names: SKIN_NAMES.filter(isCat) },
-  { title: 'Другие звери / Others', names: SKIN_NAMES.filter(name => !isCat(name)) },
+  { title: 'Cats', names: SKIN_NAMES.filter(isCat) },
+  { title: 'Others', names: SKIN_NAMES.filter(name => !isCat(name)) },
 ]
+// Bajt, but Spark (fox): the command name is shown when it differs from the title
+const labelOf = (name: SkinName): string => {
+  const { title } = SKINS[name]
+  return title.toLowerCase() === name ? title : `${title} (${name})`
+}
 const textOf = (lines: readonly string[]): string => lines.join(String.fromCharCode(10))
 const listOf = (current: SkinName): string[] => [
-  ...SKIN_NAMES.map(name => `${name === current ? '●' : '○'} ${name} — ${SKINS[name].title}`),
-  'Выбрать / choose: /bajt <name>, /bajt next',
+  ...SKIN_NAMES.map(name => `${name === current ? '●' : '○'} ${labelOf(name)}`),
+  'Choose: /bajt <name>, /bajt next',
 ]
 
 const picture = ({ Box, Text }: Pick<Elements['terminal'], 'Box' | 'Text'>, rows: Run[][]) => (
@@ -80,9 +85,9 @@ export const register: Register = on => {
   let isOnScreen = false
   let isWorking = false
   let isAsking = false
-  // Фоновые команды, агенты и сценарии, которых Claude ждёт между ответами
+  // Background commands, agents and workflows Claude waits for between replies
   let hasBackground = false
-  // Что ему снится: названия этих задач
+  // What it dreams of: the names of those tasks
   let dream = ''
   let isHoliday = false
   let hatMode: HatMode = 'auto'
@@ -105,7 +110,7 @@ export const register: Register = on => {
   let shownDream = ''
 
   on('session.start', async ($, e, next) => {
-    // В запусках без окна (claude -p) рисовать негде, таймер не нужен
+    // Runs without a window (claude -p) have nowhere to draw, so no timer is needed
     if (!e.isInteractive) return next(e)
 
     const refresh = async (): Promise<void> => {
@@ -121,14 +126,14 @@ export const register: Register = on => {
     await refresh()
     await $.command.register({
       name: COMMAND,
-      description: 'Байт и друзья: меню персонажей / choose your animal',
+      description: 'Bajt and friends: choose your animal',
       argumentHint: '[name | next | list]',
       immediate: true,
     })
     $.clock.every(CHECK_MS, refresh)
     $.clock.every(TICK_MS, () => {
       tick += 1
-      // Кадр не изменился — терминал не трогаем
+      // The frame is the same: leave the terminal alone
       if (isOnScreen && (poseAt(tick, modeNow()) !== shown || seenNow() !== shownDream)) {
         $.ui.invalidate('ui.render')
       }
@@ -143,26 +148,26 @@ export const register: Register = on => {
     if (asked === '') {
       const opened = await $.ui.open({
         id: MENU,
-        title: 'Байт и друзья / Bajt and friends',
+        title: 'Bajt and friends',
         focus: true,
         closeOnEscape: true,
         rows: 16,
         columns: 50,
       })
-      // Меню показать негде — отвечаем списком
+      // No room for the menu: answer with the list
       return opened.isPlaced ? {} : { text: textOf(listOf(skin)) }
     }
 
     const chosen = asked === 'next' ? skinAfter(skin) : skinOf(asked)
     if (chosen === null) {
-      return { text: textOf([`Нет такого / no such character: ${asked}`, ...listOf(skin)]) }
+      return { text: textOf([`No such character: ${asked}`, ...listOf(skin)]) }
     }
 
     skin = chosen
     await $.store.set('skin', chosen)
     $.ui.invalidate('ui.render')
 
-    return { text: `Теперь здесь / now here: ${SKINS[chosen].title} (${chosen})` }
+    return { text: `Now here: ${labelOf(chosen)}` }
   })
 
   on('ui.render', { component: 'Pane', requestId: MENU }, ($, e) => {
@@ -180,7 +185,7 @@ export const register: Register = on => {
                     key={name}
                     plain
                     hotkey={String((SKIN_NAMES.indexOf(name) + 1) % 10)}
-                    label={`${SKINS[name].title} · ${name}${name === skin ? ' ●' : ''}`}
+                    label={`${labelOf(name)}${name === skin ? ' ●' : ''}`}
                     {...(name === skin ? { autoFocus: true as const } : {})}
                     onPress={async () => {
                       skin = name
@@ -202,14 +207,14 @@ export const register: Register = on => {
           key="hat"
           plain
           hotkey="h"
-          label={`Шапка / hat: ${HAT_TITLES[hatMode]}`}
+          label={`Hat: ${HAT_TITLES[hatMode]}`}
           onPress={async () => {
             hatMode = HAT_MODES[(HAT_MODES.indexOf(hatMode) + 1) % HAT_MODES.length] ?? 'auto'
             $.ui.invalidate('ui.render')
             await $.store.set('hat', hatMode)
           }}
         />
-        <Text dimColor>1–9, 0 или / or Tab + Enter. Esc — закрыть / close</Text>
+        <Text dimColor>1–9, 0 or Tab + Enter. Esc to close</Text>
       </Box>
     )
   })
@@ -220,8 +225,8 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Список приходит в конце каждого ответа. Закончилась фоновая работа — Claude
-  // просыпается, отвечает, и список обновляется
+  // The list arrives at the end of every reply. When background work ends, Claude
+  // wakes up and replies, and the list is refreshed
   on('classic.Stop', ($, e, next) => {
     const tasks = e.background_tasks ?? []
     hasBackground = tasks.length > 0
@@ -264,8 +269,8 @@ export const register: Register = on => {
     shown = poseAt(tick, mode)
     shownDream = seenNow()
 
-    // Пустая клетка справа, чтобы зверь не сидел на самом краю экрана;
-    // в узком окне отступа нет, иначе зверь не поместится
+    // An empty cell on the right keeps the animal off the very edge of the screen;
+    // a narrow window gets no gap, otherwise the animal would not fit
     const gap = e.props.maxColumns > COLUMNS ? 1 : 0
 
     return (

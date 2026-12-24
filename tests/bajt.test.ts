@@ -14,7 +14,7 @@ const site = (isWorking: boolean, maxColumns = 40) =>
     props: { maxColumns, floatRows: 10, floatColumns: 40, isWorking, view: {} },
   }) as const
 
-test('занятие следует за инструментом, состоянием и концом ответа', async ($, on) => {
+test('the activity follows the tool, the state and the end of the reply', async ($, on) => {
   const clock = mock.clock(on)
   mock.store(on)
   on('command.register', () => ({ value: { command: 'bajt' } }))
@@ -47,13 +47,13 @@ test('занятие следует за инструментом, состоя�
   await shows('rest', false)
 })
 
-test('ошибка инструмента проходит дальше без изменений', async ($, on) => {
-  on('tool.call', () => ({ deny: 'нельзя' }))
+test('a tool error passes through unchanged', async ($, on) => {
+  on('tool.call', () => ({ deny: 'not allowed' }))
   const answer = await $.tool.call({ tool: 'Bash', command: 'ls' })
-  expect(JSON.stringify(answer).includes('нельзя')).toBe(true)
+  expect(JSON.stringify(answer).includes('not allowed')).toBe(true)
 })
 
-test('спит, пока в фоне идёт работа, и встаёт, когда она закончилась', async ($, on) => {
+test('sleeps while background work runs and gets up when it ends', async ($, on) => {
   const clock = mock.clock(on)
   mock.store(on)
   on('command.register', () => ({ value: { command: 'bajt' } }))
@@ -85,7 +85,7 @@ test('спит, пока в фоне идёт работа, и встаёт, к�
   await shows('rest', false)
 })
 
-test('справа от зверя пустая клетка, если для неё есть место', async $ => {
+test('leaves an empty cell to the right of the animal when there is room', async $ => {
   for (const [maxColumns, gap] of [[COLUMNS + 1, 1], [COLUMNS, 0]] as const) {
     const ui = await $.ui.mount(site(false, maxColumns))
     const box = await ui.find({ key: 'rest' })
@@ -94,7 +94,7 @@ test('справа от зверя пустая клетка, если для н
   }
 })
 
-test('шапка каждый год с 15 декабря по 1 января', () => {
+test('the hat is on every year from December 15 to January 1', () => {
   const at = (year: number, month: number, day: number, hour = 0, minute = 0) =>
     isHatTime(new Date(year, month - 1, day, hour, minute).getTime())
   expect(at(2026, 12, 14, 23, 59)).toBe(false)
@@ -109,7 +109,7 @@ test('шапка каждый год с 15 декабря по 1 января', 
   expect(at(2028, 1, 2)).toBe(false)
 })
 
-test('команда меняет скин, список и ошибка понятны, выбор сохраняется', async ($, on) => {
+test('the command changes the skin, the list and the error are clear, the choice is saved', async ($, on) => {
   mock.clock(on)
   const saved: Record<string, unknown> = { skin: 'neon' }
   on('store.get', (_, e) => ({ value: saved[e.key] }))
@@ -133,16 +133,16 @@ test('команда меняет скин, список и ошибка пон�
       origin: { kind: 'composer' },
       presentation: { isFullscreen: true, columns: 120 },
     })).text ?? ''
-  expect((await run('list')).includes('● neon')).toBe(true)
+  expect((await run('list')).includes('● Neon')).toBe(true)
   expect((await run('next')).includes('fox')).toBe(true)
-  expect((await run('Пряник')).includes('gingerbread')).toBe(true)
-  expect((await run('list')).includes('● gingerbread')).toBe(true)
-  expect((await run('dog')).includes('no such character')).toBe(true)
+  expect((await run('Gingerbread')).includes('Gingerbread')).toBe(true)
+  expect((await run('list')).includes('● Gingerbread')).toBe(true)
+  expect((await run('dog')).includes('No such character')).toBe(true)
   expect(saved.skin).toBe('gingerbread')
 
-  // Меню: без места отвечает списком, с местом — панель с кнопками
+  // The menu: without room it answers with a list, with room it is a pane with buttons
   isPlaced = false
-  expect((await run('')).includes('● gingerbread')).toBe(true)
+  expect((await run('')).includes('● Gingerbread')).toBe(true)
   isPlaced = true
   expect(await run('')).toBe('')
   for (const bodyColumns of [50, 30]) {
@@ -152,7 +152,7 @@ test('команда меняет скин, список и ошибка пон�
       component: 'Pane',
       requestId: 'bajt-menu',
       props: {
-        title: 'Байт и друзья',
+        title: 'Bajt and friends',
         isFocused: true,
         bodyColumns,
         placement: 'dock',
@@ -170,7 +170,7 @@ test('команда меняет скин, список и ошибка пон�
   expect(saved.hat).toBe('off')
 })
 
-test('скинов десять, у каждого есть все цвета рисунка', () => {
+test('there are ten skins, each with every color of the drawing', () => {
   expect(SKIN_NAMES.length).toBe(10)
   for (const name of SKIN_NAMES) {
     const { animal, palette } = SKINS[name]
@@ -186,12 +186,12 @@ test('скинов десять, у каждого есть все цвета р
     }
     expect(skinOf(SKINS[name].title)).toBe(name)
   }
-  expect(skinOf('нет такого')).toBe(null)
+  expect(skinOf('no such name')).toBe(null)
   expect(skinOf(42)).toBe(null)
   expect(skinAfter('owl')).toBe('bajt')
 })
 
-test('инструменты разобраны по занятиям', () => {
+test('tools are sorted into activities', () => {
   expect(activityOf('Write')).toBe('code')
   expect(activityOf('Grep')).toBe('read')
   expect(activityOf('mcp__exa__web_search_exa')).toBe('read')
@@ -199,8 +199,8 @@ test('инструменты разобраны по занятиям', () => {
   expect(activityOf('AskUserQuestion')).toBe(null)
 })
 
-test('раздумье заметно: рисунок рядом со зверем меняется хотя бы раз в полсекунды', () => {
-  // Зверь занимает правые 11 клеток, облачко — слева от него
+test('thinking is visible: the drawing beside the animal changes at least every half second', () => {
+  // The animal takes the 11 cells on the right, the cloud is to its left
   const beside = (tick: number, mode: 'think' | 'rest') =>
     JSON.stringify(
       runsOf(poseAt(tick, mode)).map(row =>
@@ -216,28 +216,30 @@ test('раздумье заметно: рисунок рядом со звере
   }
 })
 
-test('спит с закрытыми глазами весь круг', () => {
+test('sleeps with closed eyes for the whole loop', () => {
   for (let tick = 0; tick < 96; tick += 1) expect(poseAt(tick, 'wait').eyes).toBe('closed')
 })
 
-test('снятся названия задач: только простые знаки, по кругу, одной ширины', () => {
+test('dreams of task names: plain characters only, in a loop, one width', () => {
   const dream = dreamOf([
-    { type: 'shell', description: 'Прогон\nтестов 🐱 猫' },
+    { type: 'shell', description: 'Überprüfung\nder Tests 🐱 猫' },
     { type: 'subagent' },
     { type: 'shell', description: 'x'.repeat(200) },
   ])
-  expect(dream.startsWith('z z Z  Прогон тестов  z z Z  subagent  ')).toBe(true)
+  expect(dream.startsWith('z z Z  Überprüfung der Tests  z z Z  subagent  ')).toBe(true)
   expect(dream.length < 120).toBe(true)
   for (let tick = 0; tick < dream.length * 2 + 20; tick += 1) {
     expect(dreamAt(tick, dream).length).toBe(DREAM_COLUMNS)
   }
-  expect(dreamAt(0, dream)).toBe('z z Z  Пр')
-  expect(dreamAt(dream.length * 2, dream)).toBe('z z Z  Пр')
+  expect(dreamAt(0, dream)).toBe('z z Z  Üb')
+  expect(dreamAt(dream.length * 2, dream)).toBe('z z Z  Üb')
   expect(dreamAt(5, 'abc').length).toBe(DREAM_COLUMNS)
   expect(dreamAt(5, dreamOf([]))).toBe('')
+  // Cyrillic letters are one cell wide too
+  expect(dreamOf([{ type: 'shell', description: '\u0442\u0435\u0441\u0442' }])).toBe('z z Z  \u0442\u0435\u0441\u0442  ')
 })
 
-test('сон не задевает зверя и не меняет размер кадра', () => {
+test('the dream does not touch the animal or change the frame size', () => {
   for (const skin of SKIN_NAMES) {
     for (const hasHat of [false, true]) {
       for (let tick = 0; tick < 48; tick += 1) {
@@ -253,7 +255,7 @@ test('сон не задевает зверя и не меняет размер 
   }
 })
 
-test('каждый кадр ровно нужного размера', () => {
+test('every frame has exactly the right size', () => {
   for (const mode of ['rest', 'think', 'code', 'read', 'done', 'ask', 'wait'] as const) {
     for (let tick = 0; tick < 48; tick += 1) {
       for (const hasHat of [false, true]) {

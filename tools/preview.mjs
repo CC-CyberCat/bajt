@@ -1,9 +1,9 @@
-// Рисует картинки для README из тех же кадров, что и мод.
-// Запуск: node --experimental-strip-types tools/preview.mjs
+// Draws the README pictures from the same frames the mod uses.
+// Run: node --experimental-strip-types tools/preview.mjs
 import { writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 
-// Исходники импортируют соседей без расширения, node его требует
+// The sources import their neighbors without an extension, but node requires one
 registerHooks({
   resolve: (name, context, next) =>
     next(/^[.][.]?[/]/.test(name) && !/[.](ts|mjs)$/.test(name) ? `${name}.ts` : name, context),
@@ -16,7 +16,7 @@ const BACK = '#0f1720'
 const TEXT = '#c9d4e3'
 const FONT = 'font-family="ui-monospace,Consolas,monospace" text-anchor="middle"'
 
-// Полублок — два пикселя: верхний цветом текста, нижний цветом фона
+// A half block is two pixels: the top in the text color, the bottom in the background color
 const cat = (pose, look, left, top, size, seen = '') => {
   const out = []
   withDream(runsOf(pose, look), seen).forEach((runs, row) => {
@@ -31,7 +31,7 @@ const cat = (pose, look, left, top, size, seen = '') => {
       rect(row * 2, isLetters ? backgroundColor : text[0] === '▀' ? color : undefined)
       rect(row * 2 + 1, isLetters || text[0] === '▀' ? backgroundColor : text[0] === '▄' ? color : undefined)
       if (isLetters) {
-        // Каждая буква — в своей клетке: ширина шрифта у всех разная
+        // Each letter sits in its own cell, because font widths differ
         ;[...text].forEach((letter, n) => letter !== ' ' && out.push(
           `<text x="${left + (x + n + 0.5) * size}" y="${top + row * 2 * size + size * 1.5}" fill="${color}" font-size="${size * 1.6}" ${FONT}>${letter}</text>`,
         ))
@@ -45,14 +45,14 @@ const svg = (width, height, title, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" shape-rendering="crispEdges" role="img"><title>${title}</title><rect width="${width}" height="${height}" rx="12" fill="${BACK}"/>${body}</svg>`
 const label = (x, y, text) => `<text x="${x}" y="${y}" fill="${TEXT}" font-size="14" ${FONT}>${text}</text>`
 
-// Все персонажи: сверху без шапки, снизу в шапке
+// All characters: without the hat on top, with it below
 {
   const size = 6
   const step = 11 * size + 70
   const body = SKIN_NAMES.map((skin, i) => {
     const left = (i % 5) * step + 35
     const top = Math.floor(i / 5) * 190 + 24
-    // Кот занимает правую часть кадра: сдвигаем, чтобы пустое место не считалось
+    // The cat takes the right part of the frame: shift it so that the empty space does not count
     const shift = left - (COLUMNS - 11) * size
     return (
       cat(poseAt(1, 'rest'), { skin }, shift, top, size) +
@@ -63,7 +63,7 @@ const label = (x, y, text) => `<text x="${x}" y="${y}" fill="${TEXT}" font-size=
   writeFileSync(new URL('../assets/skins.svg', import.meta.url), svg(step * 5, 396, 'Ten characters', body))
 }
 
-// Занятия: по восемь кадров, сменяются стилями CSS
+// Activities: eight frames each, switched by CSS
 {
   const size = 8
   const count = 8
