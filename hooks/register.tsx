@@ -143,7 +143,7 @@ export const register: Register = on => {
     if (asked === '') {
       const opened = await $.ui.open({
         id: MENU,
-        title: 'Байт и друзья',
+        title: 'Байт и друзья / Bajt and friends',
         focus: true,
         closeOnEscape: true,
         rows: 16,
